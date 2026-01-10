@@ -8,24 +8,33 @@
 #include <memory>
 #include "menu.hpp"
 #include "slider.hpp"
+#include "dropdown.hpp"
 
 class Screen {
 private:
     std::vector<std::unique_ptr<Menu>> menus;
     std::vector<std::unique_ptr<Slider>> sliders;
+    std::vector<std::unique_ptr<Dropdown>> dropdowns;
+    int activeMenuIndex = 0;
     
 public:
     Screen();
-    ~Screen();
+    virtual ~Screen();
     
     Menu* addMenu(std::vector<std::string> items);
     Slider* addSlider(const std::string &label, float initialValue = 0.5f);
+    Dropdown* addDropdown(const std::string &label, std::vector<std::string> options);
     
-    void render(SDL_Renderer *renderer);
+    virtual void render(SDL_Renderer *renderer);
     void handleMouseMove(float x, float y);
     bool handleMouseDown(float x, float y);
     bool handleMouseUp(float x, float y);
+    bool handleMouseWheel(float wheelY);
+    
     Menu* getActiveMenu();
+    void nextMenu();
+    void prevMenu();
+    int getMenuCount();
     
     void cleanup();
 };

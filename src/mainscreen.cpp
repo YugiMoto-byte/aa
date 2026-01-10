@@ -23,6 +23,8 @@ void MainScreen::setup(TTF_Font *font, int screenWidth, int screenHeight) {
 void MainScreen::updateLayout(int width, int height) {
     if (!menu) return;
     
+    menu->recalculateWidth();
+    
     menu->setPosition(
         (width - menu->itemWidth) / 2.0f,
         (height - (menu->items.size() * menu->itemSpacing)) / 2.0f

@@ -66,7 +66,7 @@ Game::Game() {
         running = false;
     };
     
-    // Setup options screen with callback to update main screen layout
+    // Setup options screen
     optionsScreen.setup(font, screenWidth, screenHeight, &audio, window);
     optionsScreen.onBack = [this]() {
         state = GameState::MainMenu;
@@ -110,7 +110,6 @@ void Game::handleEvents() {
             running = false;
         }
         
-        // Handle window resize
         if (event.type == SDL_EVENT_WINDOW_RESIZED) {
             int w = event.window.data1;
             int h = event.window.data2;
@@ -130,10 +129,22 @@ void Game::handleEvents() {
                     }
                     break;
                 case SDLK_UP:
-                    if (menu) menu->moveUp();
+                    if (menu) {
+                        if (menu->selected == 0 || menu->selected == -1) {
+                            currentScreen->prevMenu();
+                        } else {
+                            menu->moveUp();
+                        }
+                    }
                     break;
                 case SDLK_DOWN:
-                    if (menu) menu->moveDown();
+                    if (menu) {
+                        if (menu->selected == static_cast<int>(menu->items.size()) - 1) {
+                            currentScreen->nextMenu();
+                        } else {
+                            menu->moveDown();
+                        }
+                    }
                     break;
                 case SDLK_RETURN:
                     if (menu) menu->triggerSelection();
@@ -155,6 +166,10 @@ void Game::handleEvents() {
             if (event.button.button == SDL_BUTTON_LEFT) {
                 currentScreen->handleMouseUp(event.button.x, event.button.y);
             }
+        }
+        
+        if (event.type == SDL_EVENT_MOUSE_WHEEL) {
+            currentScreen->handleMouseWheel(event.wheel.y);
         }
     }
 }

@@ -11,11 +11,13 @@ bool Menu::loadFont(const char *path, int size) {
         std::cerr << "Failed to load font: " << SDL_GetError() << std::endl;
         return false;
     }
+    recalculateWidth();
     return true;
 }
 
 void Menu::setFont(TTF_Font *sharedFont) {
     font = sharedFont;
+    recalculateWidth();
 }
 
 void Menu::setPosition(float posX, float posY) {
@@ -64,6 +66,9 @@ void Menu::render(SDL_Renderer *renderer) {
     if (!renderer) return;
     
     for (size_t i = 0; i < items.size(); i++) {
+        // Skip empty placeholder items
+        if (items[i].empty()) continue;
+        
         SDL_FRect rect = {x, y + i * itemSpacing, itemWidth, itemHeight};
         
         if (i == static_cast<size_t>(selected)) {
@@ -95,6 +100,9 @@ void Menu::render(SDL_Renderer *renderer) {
 
 bool Menu::handleMouseMove(float mouseX, float mouseY) {
     for (size_t i = 0; i < items.size(); i++) {
+        // Skip empty placeholder items
+        if (items[i].empty()) continue;
+        
         float itemY = y + i * itemSpacing;
         
         if (mouseX >= x && mouseX <= x + itemWidth &&
@@ -109,6 +117,9 @@ bool Menu::handleMouseMove(float mouseX, float mouseY) {
 
 bool Menu::handleMouseClick(float mouseX, float mouseY) {
     for (size_t i = 0; i < items.size(); i++) {
+        // Skip empty placeholder items
+        if (items[i].empty()) continue;
+        
         float itemY = y + i * itemSpacing;
         
         if (mouseX >= x && mouseX <= x + itemWidth &&
@@ -118,6 +129,24 @@ bool Menu::handleMouseClick(float mouseX, float mouseY) {
         }
     }
     return false;
+}
+
+void Menu::recalculateWidth() {
+    if (!font) return;
+    
+    float maxWidth = 0;
+    for (const auto &item : items) {
+        // Skip empty items
+        if (item.empty()) continue;
+        
+        int textW, textH;
+        TTF_GetStringSize(font, item.c_str(), 0, &textW, &textH);
+        if (textW > maxWidth) {
+            maxWidth = static_cast<float>(textW);
+        }
+    }
+    
+    itemWidth = maxWidth + (padding * 2);
 }
 
 void Menu::cleanup() {

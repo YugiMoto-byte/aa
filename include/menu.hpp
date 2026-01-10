@@ -16,6 +16,7 @@ public:
     float itemWidth = 200;
     float itemHeight = 60;
     float itemSpacing = 80;
+    float padding = 40;  // Padding on each side of text
     TTF_Font *font = nullptr;
     
     std::function<void(int index, const std::string &item)> onSelect;
@@ -35,6 +36,7 @@ public:
     bool handleMouseMove(float mouseX, float mouseY);
     bool handleMouseClick(float mouseX, float mouseY);
     void cleanup();
+    void recalculateWidth();  // New method
 };
 
 #endif

@@ -8,12 +8,13 @@
 
 class Slider {
 public:
+    std::string label;
     float x = 0;
     float y = 0;
-    float width = 200;
-    float height = 20;
+    float barWidth = 200;
+    float barHeight = 20;
+    float labelGap = 20;  // Gap between label and bar
     float value = 0.5f;
-    std::string label;
     TTF_Font *font = nullptr;
     bool dragging = false;
     
@@ -25,10 +26,15 @@ public:
     void setFont(TTF_Font *sharedFont);
     void setValue(float newValue);
     float getValue();
+    float getTotalWidth();
     void render(SDL_Renderer *renderer);
     bool handleMouseDown(float mouseX, float mouseY);
     bool handleMouseUp(float mouseX, float mouseY);
     bool handleMouseMove(float mouseX, float mouseY);
+    
+private:
+    float getLabelWidth();
+    float getBarStartX();
 };
 
 #endif

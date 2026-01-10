@@ -2,7 +2,7 @@
 #include <algorithm>
 
 Slider::Slider(const std::string &labelText, float initialValue) 
-    : value(initialValue), label(labelText) {}
+    : label(labelText), value(initialValue) {}
 
 Slider::~Slider() {}
 
@@ -23,17 +23,36 @@ float Slider::getValue() {
     return value;
 }
 
+float Slider::getLabelWidth() {
+    if (!font) return 0;
+    
+    int textW, textH;
+    TTF_GetStringSize(font, label.c_str(), 0, &textW, &textH);
+    return static_cast<float>(textW);
+}
+
+float Slider::getBarStartX() {
+    return x + getLabelWidth() + labelGap;
+}
+
+float Slider::getTotalWidth() {
+    return getLabelWidth() + labelGap + barWidth;
+}
+
 void Slider::render(SDL_Renderer *renderer) {
     if (!renderer) return;
     
-    // Draw label
+    float barX = getBarStartX();
+    
+    // Draw label on the left
     if (font) {
         SDL_Color textColor = {255, 255, 255, 255};
         SDL_Surface *surface = TTF_RenderText_Blended(font, label.c_str(), 0, textColor);
         if (surface) {
             SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
             if (texture) {
-                SDL_FRect textRect = {x, y - 30, static_cast<float>(surface->w), static_cast<float>(surface->h)};
+                float textY = y + (barHeight - surface->h) / 2.0f;
+                SDL_FRect textRect = {x, textY, static_cast<float>(surface->w), static_cast<float>(surface->h)};
                 SDL_RenderTexture(renderer, texture, NULL, &textRect);
                 SDL_DestroyTexture(texture);
             }
@@ -42,27 +61,29 @@ void Slider::render(SDL_Renderer *renderer) {
     }
     
     // Draw track (background)
-    SDL_FRect trackRect = {x, y, width, height};
+    SDL_FRect trackRect = {barX, y, barWidth, barHeight};
     SDL_SetRenderDrawColor(renderer, 100, 100, 100, 255);
     SDL_RenderFillRect(renderer, &trackRect);
     
     // Draw filled portion
-    SDL_FRect filledRect = {x, y, width * value, height};
+    SDL_FRect filledRect = {barX, y, barWidth * value, barHeight};
     SDL_SetRenderDrawColor(renderer, 50, 150, 255, 255);
     SDL_RenderFillRect(renderer, &filledRect);
     
     // Draw handle
-    float handleX = x + (width * value) - 8;
-    SDL_FRect handleRect = {handleX, y - 5, 16, height + 10};
+    float handleX = barX + (barWidth * value) - 8;
+    SDL_FRect handleRect = {handleX, y - 5, 16, barHeight + 10};
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderFillRect(renderer, &handleRect);
 }
 
 bool Slider::handleMouseDown(float mouseX, float mouseY) {
-    if (mouseX >= x && mouseX <= x + width &&
-        mouseY >= y - 5 && mouseY <= y + height + 5) {
+    float barX = getBarStartX();
+    
+    if (mouseX >= barX && mouseX <= barX + barWidth &&
+        mouseY >= y - 5 && mouseY <= y + barHeight + 5) {
         dragging = true;
-        value = std::clamp((mouseX - x) / width, 0.0f, 1.0f);
+        value = std::clamp((mouseX - barX) / barWidth, 0.0f, 1.0f);
         if (onChange) {
             onChange(value);
         }
@@ -81,7 +102,8 @@ bool Slider::handleMouseUp(float mouseX, float mouseY) {
 
 bool Slider::handleMouseMove(float mouseX, float mouseY) {
     if (dragging) {
-        value = std::clamp((mouseX - x) / width, 0.0f, 1.0f);
+        float barX = getBarStartX();
+        value = std::clamp((mouseX - barX) / barWidth, 0.0f, 1.0f);
         if (onChange) {
             onChange(value);
         }
