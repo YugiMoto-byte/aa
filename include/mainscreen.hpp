@@ -6,13 +6,14 @@
 
 class MainScreen : public Screen {
 private:
-    Menu *menu;
+    Menu *menu = nullptr;
     
 public:
     MainScreen();
     
     void setup(TTF_Font *font, int screenWidth, int screenHeight);
     void updateLayout(int width, int height);
+    bool handleEvent(SDL_Event &event) override;
     
     std::function<void()> onStartGame;
     std::function<void()> onOptions;

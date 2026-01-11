@@ -58,7 +58,6 @@ std::vector<std::string> OptionsScreen::getResolutionStrings() {
 void OptionsScreen::updateLayout(int width, int height) {
     if (!displayMenu || !backMenu || !volumeSlider || !resolutionDropdown) return;
     
-    // Set screen height for dropdown scrolling
     resolutionDropdown->setScreenHeight(height);
     
     displayMenu->recalculateWidth();
@@ -80,14 +79,12 @@ void OptionsScreen::updateLayout(int width, int height) {
     float startY = (height - totalHeight) / 2.0f;
     float currentY = startY;
     
-    // Display menu
     displayMenu->setPosition(
         (width - displayMenu->itemWidth) / 2.0f,
         currentY
     );
     currentY += displayMenuHeight + elementSpacing;
     
-    // Resolution dropdown (only in windowed mode)
     if (displayMode == DisplayMode::Windowed) {
         resolutionDropdown->setPosition(
             (width - resolutionDropdown->getTotalWidth()) / 2.0f,
@@ -96,14 +93,12 @@ void OptionsScreen::updateLayout(int width, int height) {
         currentY += dropdownHeight + elementSpacing;
     }
     
-    // Volume slider
     volumeSlider->setPosition(
         (width - volumeSlider->getTotalWidth()) / 2.0f,
         currentY
     );
     currentY += sliderHeight + elementSpacing;
     
-    // Back button
     backMenu->setPosition(
         (width - backMenu->itemWidth) / 2.0f,
         currentY
@@ -123,7 +118,6 @@ void OptionsScreen::setup(TTF_Font *font, int screenWidth, int screenHeight, Aud
     
     detectResolutions(screenWidth, screenHeight);
     
-    // Display mode menu
     displayMenu = addMenu({"Display: Fullscreen"});
     displayMenu->setFont(font);
     
@@ -147,7 +141,6 @@ void OptionsScreen::setup(TTF_Font *font, int screenWidth, int screenHeight, Aud
         }
     };
     
-    // Resolution dropdown
     resolutionDropdown = addDropdown("Resolution:", getResolutionStrings());
     resolutionDropdown->setFont(font);
     resolutionDropdown->setSelectedIndex(currentResolutionIndex);
@@ -156,7 +149,6 @@ void OptionsScreen::setup(TTF_Font *font, int screenWidth, int screenHeight, Aud
         applyResolution(index);
     };
     
-    // Volume slider
     volumeSlider = addSlider("Volume:", 0.5f);
     volumeSlider->setFont(font);
     
@@ -166,12 +158,13 @@ void OptionsScreen::setup(TTF_Font *font, int screenWidth, int screenHeight, Aud
         };
     }
     
-    // Back menu
     backMenu = addMenu({"Back"});
     backMenu->setFont(font);
     
     backMenu->onSelect = [this](int index, const std::string &item) {
-        if (onBack) {
+        if (cameFromGame && onBackToGame) {
+            onBackToGame();
+        } else if (onBack) {
             onBack();
         }
     };
@@ -208,28 +201,36 @@ void OptionsScreen::applyResolution(int index) {
 void OptionsScreen::render(SDL_Renderer *renderer) {
     if (!renderer) return;
     
-    // Render display menu
     if (displayMenu) {
         displayMenu->render(renderer);
     }
     
-    // Render dropdown base only in windowed mode
     if (displayMode == DisplayMode::Windowed && resolutionDropdown) {
         resolutionDropdown->renderBase(renderer);
     }
     
-    // Render volume slider
     if (volumeSlider) {
         volumeSlider->render(renderer);
     }
     
-    // Render back menu
     if (backMenu) {
         backMenu->render(renderer);
     }
     
-    // Render dropdown list LAST so it appears on top
     if (displayMode == DisplayMode::Windowed && resolutionDropdown) {
         resolutionDropdown->renderList(renderer);
     }
+}
+
+bool OptionsScreen::handleEvent(SDL_Event &event) {
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
+        if (cameFromGame && onBackToGame) {
+            onBackToGame();
+        } else if (onBack) {
+            onBack();
+        }
+        return true;
+    }
+    
+    return Screen::handleEvent(event);
 }

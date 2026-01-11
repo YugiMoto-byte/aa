@@ -1,7 +1,6 @@
 #include "mainscreen.hpp"
-#include <iostream>
 
-MainScreen::MainScreen() : menu(nullptr) {}
+MainScreen::MainScreen() {}
 
 void MainScreen::setup(TTF_Font *font, int screenWidth, int screenHeight) {
     menu = addMenu({"Start Game", "Options", "Quit"});
@@ -29,4 +28,13 @@ void MainScreen::updateLayout(int width, int height) {
         (width - menu->itemWidth) / 2.0f,
         (height - (menu->items.size() * menu->itemSpacing)) / 2.0f
     );
+}
+
+bool MainScreen::handleEvent(SDL_Event &event) {
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
+        if (onQuit) onQuit();
+        return true;
+    }
+    
+    return Screen::handleEvent(event);
 }

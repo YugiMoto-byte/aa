@@ -49,8 +49,11 @@ public:
     void setDisplayMode(DisplayMode mode);
     void applyResolution(int index);
     void render(SDL_Renderer *renderer) override;
+    bool handleEvent(SDL_Event &event) override;
     
+    bool cameFromGame = false;
     std::function<void()> onBack;
+    std::function<void()> onBackToGame;
 };
 
 #endif

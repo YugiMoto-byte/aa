@@ -31,7 +31,7 @@ void Screen::render(SDL_Renderer *renderer) {
     }
 }
 
-void Screen::handleMouseMove(float x, float y) {
+void Screen::handleMenuMouseMove(float x, float y) {
     for (size_t i = 0; i < menus.size(); i++) {
         if (menus[i]->handleMouseMove(x, y)) {
             activeMenuIndex = i;
@@ -45,7 +45,7 @@ void Screen::handleMouseMove(float x, float y) {
     }
 }
 
-bool Screen::handleMouseDown(float x, float y) {
+bool Screen::handleMenuMouseDown(float x, float y) {
     for (auto &dropdown : dropdowns) {
         if (dropdown->handleMouseDown(x, y)) {
             return true;
@@ -69,21 +69,70 @@ bool Screen::handleMouseDown(float x, float y) {
     return false;
 }
 
-bool Screen::handleMouseUp(float x, float y) {
+void Screen::handleMenuMouseUp(float x, float y) {
     for (auto &slider : sliders) {
         slider->handleMouseUp(x, y);
     }
     for (auto &dropdown : dropdowns) {
         dropdown->handleMouseUp(x, y);
     }
-    return false;
 }
 
-bool Screen::handleMouseWheel(float wheelY) {
+bool Screen::handleMenuMouseWheel(float wheelY) {
     for (auto &dropdown : dropdowns) {
         if (dropdown->handleMouseWheel(wheelY)) {
             return true;
         }
+    }
+    return false;
+}
+
+void Screen::handleMenuKeyDown(SDL_Keycode key) {
+    Menu *menu = getActiveMenu();
+    if (!menu) return;
+    
+    switch (key) {
+        case SDLK_UP:
+            if (menu->selected == 0 || menu->selected == -1) {
+                prevMenu();
+            } else {
+                menu->moveUp();
+            }
+            break;
+        case SDLK_DOWN:
+            if (menu->selected == static_cast<int>(menu->items.size()) - 1) {
+                nextMenu();
+            } else {
+                menu->moveDown();
+            }
+            break;
+        case SDLK_RETURN:
+            menu->triggerSelection();
+            break;
+    }
+}
+
+bool Screen::handleEvent(SDL_Event &event) {
+    switch (event.type) {
+        case SDL_EVENT_KEY_DOWN:
+            handleMenuKeyDown(event.key.key);
+            return true;
+        case SDL_EVENT_MOUSE_MOTION:
+            handleMenuMouseMove(event.motion.x, event.motion.y);
+            return true;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            if (event.button.button == SDL_BUTTON_LEFT) {
+                return handleMenuMouseDown(event.button.x, event.button.y);
+            }
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (event.button.button == SDL_BUTTON_LEFT) {
+                handleMenuMouseUp(event.button.x, event.button.y);
+                return true;
+            }
+            break;
+        case SDL_EVENT_MOUSE_WHEEL:
+            return handleMenuMouseWheel(event.wheel.y);
     }
     return false;
 }

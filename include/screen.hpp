@@ -11,11 +11,18 @@
 #include "dropdown.hpp"
 
 class Screen {
-private:
+protected:
     std::vector<std::unique_ptr<Menu>> menus;
     std::vector<std::unique_ptr<Slider>> sliders;
     std::vector<std::unique_ptr<Dropdown>> dropdowns;
     int activeMenuIndex = 0;
+    
+    // Helper methods for derived classes
+    void handleMenuMouseMove(float x, float y);
+    bool handleMenuMouseDown(float x, float y);
+    void handleMenuMouseUp(float x, float y);
+    bool handleMenuMouseWheel(float wheelY);
+    void handleMenuKeyDown(SDL_Keycode key);
     
 public:
     Screen();
@@ -26,10 +33,7 @@ public:
     Dropdown* addDropdown(const std::string &label, std::vector<std::string> options);
     
     virtual void render(SDL_Renderer *renderer);
-    void handleMouseMove(float x, float y);
-    bool handleMouseDown(float x, float y);
-    bool handleMouseUp(float x, float y);
-    bool handleMouseWheel(float wheelY);
+    virtual bool handleEvent(SDL_Event &event);
     
     Menu* getActiveMenu();
     void nextMenu();

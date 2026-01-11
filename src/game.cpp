@@ -56,11 +56,14 @@ Game::Game() {
     // Setup main screen
     mainScreen.setup(font, screenWidth, screenHeight);
     mainScreen.onStartGame = [this]() {
-        std::cout << "Starting game..." << std::endl;
+        state = GameState::Playing;
+        currentScreen = &gameScreen;
+        gameScreen.reset();
     };
     mainScreen.onOptions = [this]() {
         state = GameState::Options;
         currentScreen = &optionsScreen;
+        optionsScreen.cameFromGame = false;
     };
     mainScreen.onQuit = [this]() {
         running = false;
@@ -73,6 +76,23 @@ Game::Game() {
         currentScreen = &mainScreen;
         updateScreenSize();
     };
+    optionsScreen.onBackToGame = [this]() {
+        state = GameState::Playing;
+        currentScreen = &gameScreen;
+        optionsScreen.cameFromGame = false;
+    };
+    
+    // Setup game screen
+    gameScreen.setup(screenWidth, screenHeight, font);
+    gameScreen.onOptions = [this]() {
+        state = GameState::Options;
+        currentScreen = &optionsScreen;
+        optionsScreen.cameFromGame = true;
+    };
+    gameScreen.onQuitToMenu = [this]() {
+        state = GameState::MainMenu;
+        currentScreen = &mainScreen;
+    };
     
     // Load and play audio
     if (audio.loadWAV("assets/the-return-of-the-8-bit-era-301292.wav")) {
@@ -82,11 +102,13 @@ Game::Game() {
     }
     
     currentScreen = &mainScreen;
+    lastFrameTime = SDL_GetTicks();
 }
 
 Game::~Game() {
     mainScreen.cleanup();
     optionsScreen.cleanup();
+    gameScreen.cleanup();
     audio.cleanup();
     if (font) {
         TTF_CloseFont(font);
@@ -100,6 +122,8 @@ Game::~Game() {
 void Game::updateScreenSize() {
     int w, h;
     SDL_GetWindowSize(window, &w, &h);
+    screenWidth = w;
+    screenHeight = h;
     mainScreen.updateLayout(w, h);
 }
 
@@ -108,74 +132,34 @@ void Game::handleEvents() {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT) {
             running = false;
+            continue;
         }
         
         if (event.type == SDL_EVENT_WINDOW_RESIZED) {
-            int w = event.window.data1;
-            int h = event.window.data2;
-            mainScreen.updateLayout(w, h);
+            screenWidth = event.window.data1;
+            screenHeight = event.window.data2;
+            mainScreen.updateLayout(screenWidth, screenHeight);
+            gameScreen.setup(screenWidth, screenHeight, font);
         }
         
-        if (event.type == SDL_EVENT_KEY_DOWN) {
-            Menu *menu = currentScreen->getActiveMenu();
-            switch (event.key.key) {
-                case SDLK_ESCAPE:
-                    if (state == GameState::Options) {
-                        state = GameState::MainMenu;
-                        currentScreen = &mainScreen;
-                        updateScreenSize();
-                    } else {
-                        running = false;
-                    }
-                    break;
-                case SDLK_UP:
-                    if (menu) {
-                        if (menu->selected == 0 || menu->selected == -1) {
-                            currentScreen->prevMenu();
-                        } else {
-                            menu->moveUp();
-                        }
-                    }
-                    break;
-                case SDLK_DOWN:
-                    if (menu) {
-                        if (menu->selected == static_cast<int>(menu->items.size()) - 1) {
-                            currentScreen->nextMenu();
-                        } else {
-                            menu->moveDown();
-                        }
-                    }
-                    break;
-                case SDLK_RETURN:
-                    if (menu) menu->triggerSelection();
-                    break;
-            }
-        }
-        
-        if (event.type == SDL_EVENT_MOUSE_MOTION) {
-            currentScreen->handleMouseMove(event.motion.x, event.motion.y);
-        }
-        
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
-            if (event.button.button == SDL_BUTTON_LEFT) {
-                currentScreen->handleMouseDown(event.button.x, event.button.y);
-            }
-        }
-        
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-            if (event.button.button == SDL_BUTTON_LEFT) {
-                currentScreen->handleMouseUp(event.button.x, event.button.y);
-            }
-        }
-        
-        if (event.type == SDL_EVENT_MOUSE_WHEEL) {
-            currentScreen->handleMouseWheel(event.wheel.y);
-        }
+        currentScreen->handleEvent(event);
     }
 }
 
 void Game::update() {
+    Uint64 currentTime = SDL_GetTicks();
+    deltaTime = (currentTime - lastFrameTime) / 1000.0f;
+    lastFrameTime = currentTime;
+    
+    if (deltaTime > 0.1f) {
+        deltaTime = 0.1f;
+    }
+    
     audio.update();
+    
+    if (state == GameState::Playing) {
+        gameScreen.update(deltaTime);
+    }
 }
 
 void Game::render() {
